@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenScope | Global AI Framework</title>
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#10B981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.svg') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="grid-bg"></div>
+    <div class="particle-container">
+        <div class="particle" style="width: 150px; height: 150px; left: 10%; animation-duration: 40s;"></div>
+        <div class="particle" style="width: 80px; height: 80px; left: 80%; animation-duration: 25s; animation-delay: -5s;"></div>
+    </div>
+
+    <!-- Nearby Access Modal -->
+    <div id="qrModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(5px);">
+        <div style="background:var(--bg-card); padding:2rem; border-radius:var(--radius-lg); border:1px solid var(--primary-glow); text-align:center; position:relative; box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);">
+            <button onclick="document.getElementById('qrModal').style.display='none'" style="position:absolute; top:10px; right:15px; background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            <h2 style="color:var(--primary-glow); margin-bottom:1rem; font-family:'JetBrains Mono', monospace; font-size:1.2rem;">Local Network Gateway</h2>
+            <p style="color:var(--text-muted); margin-bottom:1.5rem; font-size:0.85rem;">Scan via same Wi-Fi network to connect mobile device</p>
+            <div id="qrcode" style="background:#fff; padding:15px; border-radius:10px; display:inline-block;"></div>
+            <p style="margin-top:1rem; font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:#fff;">http://{{ local_ip }}:5000</p>
+        </div>
+    </div>
+
+    <div class="app-wrapper">
+        <aside class="sidebar fade-in">
+            <a href="/about" class="sidebar-logo" style="text-decoration: none; cursor: pointer;">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                </svg>
+                <div style="font-weight: 800; font-size: 1.25rem; letter-spacing: 1px;">GreenScope</div>
+            </a>
+            
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    Dashboard
+                </a>
+                <a href="/map" class="nav-link {% if request.endpoint == 'map_page' %}active{% endif %}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    Global Map Explorer
+                </a>
+                <a href="/history" class="nav-link {% if request.endpoint == 'history_page' %}active{% endif %}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                    Analysis Ledger
+                </a>
+                <a href="/fields" class="nav-link {% if request.endpoint == 'fields_page' %}active{% endif %}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                    My Fields
+                </a>
+
+                <a onclick="showQRModal()" class="nav-link" style="cursor: pointer; color: var(--primary-glow);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    Nearby QR
+                </a>
+                
+                <div style="flex: 1;"></div>
+                
+                <div class="lang-switcher">
+                    <button class="lang-btn active" data-lang="en">EN</button>
+                    <button class="lang-btn" data-lang="hi">HI</button>
+                    <button class="lang-btn" data-lang="es">ES</button>
+                </div>
+
+                <a href="/logout" class="nav-link" style="color: #ef4444; border-top: 1px solid var(--border-glass);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+        
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block scripts %}{% endblock %}
+
+    <script>
+        // QR Code Generator API
+        function showQRModal() {
+            document.getElementById('qrModal').style.display = 'flex';
+            const qrContainer = document.getElementById('qrcode');
+            if(qrContainer.innerHTML === "") {
+                new QRCode(qrContainer, {
+                    text: "http://{{ local_ip }}:5000",
+                    width: 200, height: 200,
+                    colorDark : "#000000", colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+            }
+        }
+        
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}")
+                    .then(registration => {
+                        console.log('GreenScope PWA SW registered:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('PWA SW registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

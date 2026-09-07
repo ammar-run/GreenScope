@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenScope | Secure System Access</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        .auth-card {
+            background: rgba(13, 22, 36, 0.85);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: var(--radius-lg);
+            padding: 3rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8), inset 0 0 20px rgba(16, 185, 129, 0.1);
+        }
+        .auth-logo { text-align: center; margin-bottom: 2.5rem; }
+        .auth-logo svg { color: var(--primary-glow); width: 48px; height: 48px; margin-bottom: 1rem; filter: drop-shadow(0 0 10px var(--primary-glow)); }
+        
+        .form-group { margin-bottom: 1.5rem; text-align: left; }
+        .form-label { display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 0.5rem; font-family: 'JetBrains Mono', monospace; }
+        .form-input { 
+            width: 100%; padding: 1rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); 
+            border-radius: var(--radius-sm); color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 1rem;
+            transition: all 0.3s ease; 
+        }
+        .form-input:focus { outline: none; border-color: var(--primary-glow); box-shadow: 0 0 15px rgba(16, 185, 129, 0.2); background: rgba(0,0,0,0.5); }
+        
+        .auth-btn { width: 100%; padding: 1.25rem; margin-top: 1rem; border-radius: var(--radius-sm); letter-spacing: 2px; }
+        
+        .switch-form { margin-top: 2rem; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+        .switch-form a { color: var(--primary-glow); text-decoration: none; font-weight: 600; cursor: pointer; transition: color 0.3s; }
+        .switch-form a:hover { color: #fff; text-shadow: 0 0 10px var(--primary-glow); }
+        
+        /* Error/Success messages */
+        #authAlert { margin-bottom: 1.5rem; display: none; padding: 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-family: 'JetBrains Mono', monospace; }
+        .auth-error { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger); color: #fca5a5; }
+        .auth-success { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--primary); color: #6ee7b7; }
+        
+        /* Cinematic Homepage Video Background */
+        .video-background {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 1; overflow: hidden;
+            background: #000;
+        }
+        .video-background iframe {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 100vw; height: 100vh;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            /* Force upscale to prevent black borders */
+            min-width: 100%; min-height: 56.25vw;
+        }
+        @media (min-aspect-ratio: 16/9) {
+            .video-background iframe { height: 56.25vw; }
+        }
+        @media (max-aspect-ratio: 16/9) {
+            .video-background iframe { width: 177.78vh; }
+        }
+        .video-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to right, rgba(5,11,20,0.9) 0%, rgba(5,11,20,0.4) 100%);
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <!-- Cinematic 4K Video Background -->
+    <div class="video-background">
+        <div class="video-overlay"></div>
+        <iframe src="https://www.youtube.com/embed/QvX59SbI8RU?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&loop=1&playlist=QvX59SbI8RU" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    </div>
+
+    <div class="auth-container fade-in">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                </svg>
+                <h1 class="text-gradient" style="font-size: 2rem;">GreenScope</h1>
+                <p style="font-family: 'JetBrains Mono'; font-size: 0.75rem; color: var(--text-muted); letter-spacing: 3px; margin-top: 0.5rem;">SECURE TERMINAL</p>
+            </div>
+
+            <div id="authAlert"></div>
+
+            <!-- Google OAuth -->
+            <button onclick="mockGoogleLogin()" class="btn google-btn" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #000; font-weight: bold; padding: 1rem; border-radius: var(--radius-sm); margin-bottom: 2rem; border: none; font-size: 1rem; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 15px rgba(255,255,255,0.1);">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="none" d="M1 1h22v22H1z"/></svg>
+                Sign in with Google
+            </button>
+            <div style="display: flex; align-items: center; margin-bottom: 2rem;">
+                <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+                <div style="padding: 0 10px; font-size: 0.8rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">OR</div>
+                <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">Email or Username</label>
+                    <input type="text" class="form-input" id="loginUser" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="loginPass" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary auth-btn">Sign In</button>
+                <div class="switch-form">
+                    Don't have an account? <a onclick="switchForm('register')">Sign Up</a>
+                </div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="hidden">
+                <div class="form-group">
+                    <label class="form-label">Email or Username</label>
+                    <input type="text" class="form-input" id="regUser" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="regPass" required>
+                </div>
+                <button type="submit" class="btn btn-primary auth-btn">Create Account</button>
+                <div class="switch-form">
+                    Already have an account? <a onclick="switchForm('login')">Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        function showAlert(msg, isError = false) {
+            const alertBox = document.getElementById('authAlert');
+            alertBox.textContent = msg;
+            alertBox.className = isError ? 'auth-error' : 'auth-success';
+            alertBox.style.display = 'block';
+        }
+
+        function switchForm(target) {
+            document.getElementById('authAlert').style.display = 'none';
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById(`${target}Form`).classList.remove('hidden');
+        }
+
+        async function mockGoogleLogin() {
+            try {
+                // In production, attach real Google Identity library (g_id_signin)
+                const mockEmail = `demo.google.${Math.floor(Math.random()*100)}@gmail.com`;
+                const res = await fetch(`${API_BASE}/api/auth/google`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: mockEmail })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = '/';
+                } else {
+                    showAlert(data.error || 'Google Login failed', true);
+                }
+            } catch (err) {
+                showAlert('Network Error', true);
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerHTML = 'Signing In...'; btn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('loginUser').value,
+                        password: document.getElementById('loginPass').value
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = '/';
+                } else {
+                    showAlert(data.error || 'Authentication failed', true);
+                }
+            } catch (err) {
+                showAlert('Network Error', true);
+            } finally {
+                btn.innerHTML = 'Sign In'; btn.disabled = false;
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerHTML = 'Creating...'; btn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('regUser').value,
+                        password: document.getElementById('regPass').value
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    switchForm('login');
+                    showAlert('Account created successfully. Please sign in.', false);
+                } else {
+                    showAlert(data.error || 'Registration failed', true);
+                }
+            } catch (err) {
+                showAlert('Network Error', true);
+            } finally {
+                btn.innerHTML = 'Create Account'; btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

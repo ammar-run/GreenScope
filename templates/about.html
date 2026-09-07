@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .about-section { margin-top: 2rem; }
+    .about-text { color: var(--text-muted); line-height: 1.8; font-size: 1.05rem; }
+    .tech-pill { display: inline-block; padding: 5px 12px; background: rgba(16,185,129,0.1); border: 1px solid var(--border-glass); border-radius: 20px; color: var(--primary-glow); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin: 5px; }
+</style>
+
+<div class="container fade-in" style="display: flex; flex-direction: column; min-height: 100vh;">
+    <header class="header">
+        <div class="header-content" style="flex-direction: column; align-items: flex-start;">
+            <div>
+                <h1 class="text-gradient" style="font-size: 2.5rem;">Project GreenScope</h1>
+                <p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; margin-top: 0.5rem; letter-spacing: 2px;">
+                    > SYSTEM ARCHITECTURE & MANIFESTO
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid-2 about-section">
+        <div class="card stagger-1">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path></svg></span>
+                    Mission Objective
+                </h2>
+            </div>
+            <div class="card-body">
+                <p class="about-text">
+                    GreenScope is an advanced, AI-driven framework designed to pioneer the future of precision agriculture. By synchronizing high-resolution satellite telemetry with a bespoke Deep Learning Convolutional Neural Network (CNN), the system is engineered to detect vegetative stress, model biomass density, and project harvest yields in real-time. Our goal is to empower agronomists with military-grade mapping and predictive diagnostics.
+                </p>
+            </div>
+        </div>
+
+        <div class="card stagger-2">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></span>
+                    Core Technologies
+                </h2>
+            </div>
+            <div class="card-body">
+                <div style="margin-bottom: 1.5rem;">
+                    <span class="tech-pill">TensorFlow</span>
+                    <span class="tech-pill">Keras CNN</span>
+                    <span class="tech-pill">Leaflet.js</span>
+                    <span class="tech-pill">Esri 4K Satellites</span>
+                    <span class="tech-pill">OpenCV Spectral Processing</span>
+                    <span class="tech-pill">Flask WSGI</span>
+                    <span class="tech-pill">SQLite</span>
+                </div>
+                <p class="about-text">
+                    The platform architecture marries a lightweight frontend Progressive Web App (PWA) with a robust Python processing hub capable of analyzing 5-band multi-spectral imagery (RGB, NIR, SWIR) to extract complex Health Indices.
+                </p>
+            </div>
+        </div>
+        
+        <div class="card stagger-3" style="grid-column: 1 / -1; text-align: center; padding: 4rem 2rem;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="color: var(--primary-glow); margin-bottom: 1rem; filter: drop-shadow(0 0 10px var(--primary-glow));">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            <h3 style="color: #fff; font-size: 1.5rem; margin-bottom: 0.5rem;">Ready to Deploy?</h3>
+            <p class="about-text" style="max-width: 600px; margin: 0 auto 2rem auto;">
+                Return to the Neural Map to acquire active telemetry or launch a new deep-scan from your control dashboard.
+            </p>
+            <a href="/" class="btn btn-primary" style="text-decoration: none; display: inline-block;">Initialize Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

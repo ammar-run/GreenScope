@@ -1,0 +1,50 @@
+*.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment variables
+.env
+
+# Data
+data/uploads/*
+!data/uploads/.gitkeep
+data/sample_images/*
+!data/sample_images/.gitkeep
+
+# Model weights
+models/weights/*.h5
+models/weights/*.keras
+!models/weights/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flask
+instance/
+.webassets-cache
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+.env
+.env.*
+!.env.example

@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<!-- Leaflet is preloaded in base.html -->
+{% endblock %}
+
+{% block content %}
+<div class="container fade-in" style="height: 100vh; display: flex; flex-direction: column;">
+    <header class="header">
+        <div class="header-content">
+            <div>
+                <h1 class="text-gradient">Global Map Explorer</h1>
+                <p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; margin-top: 0.5rem; letter-spacing: 2px;">
+                    > SATELLITE POSITIONING SYSTEM ACTIVE.
+                </p>
+            </div>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                <span>SYSTEM ONLINE</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="card" style="flex: 1; margin-top: 1rem; border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; padding: 0;">
+        <!-- Leaflet map container -->
+        <div id="satelliteMap" style="flex: 1; width: 100%; border-radius: inherit; height: 100%;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Initialize Map positioned globally
+        const map = L.map('satelliteMap').setView([20.0, 0.0], 3);
+
+        const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 19
+        });
+
+        const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 20
+        });
+
+        // Default to Satellite mode
+        satellite.addTo(map);
+
+        // Variant Overlays
+        const heatmapLayer = L.heatLayer([], {radius: 25, blur: 15, maxZoom: 17});
+        
+        // Layer Control Setup
+        const baseMaps = {
+            "Satellite Imagery": satellite,
+            "Crop Pattern View": satellite,
+            "Dark Diagnostic": darkBase
+        };
+
+        const overlayMaps = {
+            "Biomass Heatmap": heatmapLayer
+        };
+
+        L.control.layers(baseMaps, overlayMaps, {
+            position: 'topright',
+            collapsed: false
+        }).addTo(map);
+
+        // Custom Mode Handler for Crop Pattern Spectral Filter
+        map.on('baselayerchange', (e) => {
+            const container = document.getElementById('satelliteMap');
+            if (e.name === "Crop Pattern View") {
+                container.classList.add('spectral-vision');
+            } else {
+                container.classList.remove('spectral-vision');
+            }
+        });
+
+        // Simulate heatmap on the explorer view for demonstration
+        map.on('moveend', () => {
+            let heatLayerActive = false;
+            map.eachLayer(layer => {
+                if (layer.setLatLngs) heatLayerActive = true;
+            });
+            if (!heatLayerActive) return;
+
+            const center = map.getCenter();
+            const points = [];
+            for (let i = 0; i < 40; i++) {
+                points.push([
+                    center.lat + (Math.random() - 0.5) * 5,
+                    center.lng + (Math.random() - 0.5) * 5,
+                    Math.random()
+                ]);
+            }
+            heatmapLayer.setLatLngs(points);
+        });
+
+        // Simulated regions with markers
+        const regions = [
+            {lat: 34.05, lng: -118.24, title: "Central Valley Farm Grid A"},
+            {lat: -15.78, lng: -47.92, title: "Amazon Basin Edge"},
+            {lat: 48.85, lng: 2.35, title: "European Agricultural Mesh"},
+            {lat: 35.68, lng: 139.76, title: "Asian Rice Paddies"}
+        ];
+
+        regions.forEach(r => {
+            const marker = L.circleMarker([r.lat, r.lng], {
+                radius: 8,
+                fillColor: "#10B981",
+                color: "#10B981",
+                weight: 1,
+                opacity: 0.5,
+                fillOpacity: 0.8
+            }).addTo(map);
+            
+            marker.bindPopup(`
+                <div style="text-align:center; padding: 5px;">
+                    <b style="color: #fff; font-family: 'Outfit', sans-serif;">${r.title}</b><br>
+                    <span style="font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">COORDINATES: ${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</span>
+                    <br><button class="btn btn-primary" style="margin-top: 10px; padding: 5px 10px; width: 100%; font-size: 10px; cursor: pointer;" onclick="window.location.href='/?load_sample=true'">ACQUIRE TELEMETRY</button>
+                </div>
+            `);
+        });
+
+        // Live Tracker implementation for Global Explorer
+        class LiveExplorerTracker {
+            constructor(mapInstance) {
+                this.map = mapInstance;
+                this.watchId = null;
+                this.marker = null;
+                this.isTracking = false;
+                this.setupControl();
+            }
+            setupControl() {
+                const self = this;
+                const TrackerControl = L.Control.extend({
+                    options: { position: 'bottomright' },
+                    onAdd: function() {
+                        const container = L.DomUtil.create('div', 'gps-fab');
+                        container.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2Z" stroke="none"/><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>`;
+                        L.DomEvent.disableClickPropagation(container);
+                        container.onclick = () => self.toggleTracking(container);
+                        return container;
+                    }
+                });
+                this.map.addControl(new TrackerControl());
+            }
+            toggleTracking(fabEl) {
+                if (!this.isTracking) {
+                    if ("geolocation" in navigator) {
+                        fabEl.classList.add('tracking-active');
+                        this.isTracking = true;
+                        this.watchId = navigator.geolocation.watchPosition(
+                            (pos) => this.updateLocation(pos.coords),
+                            (err) => console.error("GPS Error:", err),
+                            { enableHighAccuracy: true }
+                        );
+                    }
+                } else {
+                    fabEl.classList.remove('tracking-active');
+                    this.isTracking = false;
+                    if (this.watchId) navigator.geolocation.clearWatch(this.watchId);
+                    if (this.marker) { this.map.removeLayer(this.marker); this.marker = null; }
+                }
+            }
+            updateLocation(coords) {
+                const latlng = [coords.latitude, coords.longitude];
+                if (!this.marker) {
+                    const icon = L.divIcon({ className: 'live-marker', iconSize: [20, 20] });
+                    this.marker = L.marker(latlng, { icon: icon, zIndexOffset: 1000 }).addTo(this.map);
+                } else this.marker.setLatLng(latlng);
+                this.map.setView(latlng, this.map.getZoom() < 16 ? 16 : this.map.getZoom(), { animate: true });
+            }
+        }
+        
+        new LiveExplorerTracker(map);
+    });
+</script>
+{% endblock %}

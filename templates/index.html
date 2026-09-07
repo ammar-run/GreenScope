@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container fade-in">
+    <header class="header">
+        <div class="header-content">
+            <div>
+                <h1 class="text-gradient">Crop Analytics Hub</h1>
+                <p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; margin-top: 0.5rem; letter-spacing: 2px;">
+                    > SYSTEM ONLINE. AWAITING CROP IMAGERY UPLOAD...
+                </p>
+            </div>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                <span>SYSTEM ONLINE</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="toolbar">
+        <button class="btn btn-secondary action-btn print-btn" id="exportPdfBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            Print / PDF Report
+        </button>
+        <button class="btn btn-primary action-btn export-btn" id="downloadJsonBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Raw Data (JSON)
+        </button>
+        <button class="btn btn-primary action-btn" id="saveFieldBtn" style="background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-glow) 100%);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            <span data-i18n="save_field">Save Field</span>
+        </button>
+    </div>
+
+    <main class="grid grid-2">
+        <!-- Data Acquisition -->
+        <div class="card" id="uploadCard">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></span>
+                    Data Acquisition
+                </h2>
+            </div>
+            <div class="card-body">
+                <!-- Acquisition Mode TABS -->
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-glass);">
+                    <button class="tab-btn active" id="tabUpload" onclick="switchAcquisition('upload')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        Manual Upload
+                    </button>
+                    <button class="tab-btn" id="tabAPI" onclick="switchAcquisition('api')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        Sentinel Hub API
+                    </button>
+                </div>
+
+                <!-- Upload Section -->
+                <div id="uploadSection">
+                    <div style="margin-bottom: 1.5rem;">
+                        <label style="display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">Target Region / Plot ID</label>
+                        <input type="text" id="regionInput" placeholder="Enter region name (e.g. North Plot 04)..." style="width: 100%; padding: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: 8px; color: white; border: 1px solid var(--border-glass); border-radius: 8px; color: white; font-family: 'JetBrains Mono', monospace;">
+                    </div>
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="scan-line"></div>
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary-glow)" stroke-width="1.5" style="margin-bottom: 1rem; filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.4));">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h3 style="margin-bottom: 0.5rem; font-size: 1.25rem;">Upload Crop Image Here</h3>
+                        <p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin-bottom: 1rem;">Supports all standard image formats (JPG, PNG, WEBP, etc.)</p>
+                        <input type="file" id="fileInput" accept="image/*" class="hidden">
+                    </div>
+                </div>
+
+                <!-- API Section (Hidden by default) -->
+                <div id="apiSection" style="display: none;">
+                    <label style="display: block; color: var(--text-muted); font-size: 0.70rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Click map to select coordinates</label>
+                    <div id="selectionMap"></div>
+                    
+                    <div class="grid grid-2" style="gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; color: var(--text-muted); font-size: 0.7rem; margin-bottom: 0.5rem; text-transform: uppercase;">Latitude</label>
+                            <input type="number" id="apiLat" step="0.000001" placeholder="e.g. 34.0522" style="width: 100%; padding: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: 8px; color: white; font-family: 'JetBrains Mono', monospace;">
+                        </div>
+                        <div>
+                            <label style="display: block; color: var(--text-muted); font-size: 0.7rem; margin-bottom: 0.5rem; text-transform: uppercase;">Longitude</label>
+                            <input type="number" id="apiLon" step="0.000001" placeholder="e.g. -118.2437" style="width: 100%; padding: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: 8px; color: white; font-family: 'JetBrains Mono', monospace;">
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 1.5rem;">
+                        <label style="display: block; color: var(--text-muted); font-size: 0.7rem; margin-bottom: 0.5rem; text-transform: uppercase;">Acquisition Date Range (Start)</label>
+                        <input type="date" id="apiDate" style="width: 100%; padding: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: 8px; color: white; color-scheme: dark;">
+                    </div>
+                    <button class="btn btn-primary" id="fetchApiBtn" style="width: 100%;" onclick="fetchSatelliteData()">
+                        Fetch Sentinel-2 Diagnostic
+                    </button>
+                </div>
+                
+                <div class="preview-container hidden" id="previewContainer">
+                    <img id="imagePreview" alt="Crop Preview">
+                    <div class="file-info">
+                        <span id="fileName" style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #fff;"></span>
+                        <button class="btn btn-secondary" id="removeBtn" style="padding: 0.5rem 1rem;">Abort upload</button>
+                    </div>
+                </div>
+
+                <div class="sample-selector" id="sampleContainer" style="margin-top: 2rem;">
+                    <h3 style="font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem;">Or load test sequence</h3>
+                    <div class="sample-grid" id="sampleGrid"></div>
+                </div>
+
+                <button class="btn btn-primary" id="analyzeBtn" style="width: 100%; margin-top: 2rem; display: none;">
+                    Initiate Neural Analysis
+                </button>
+            </div>
+        </div>
+
+        <!-- System Logs -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg></span>
+                    Terminal Output
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="terminal" id="consoleOutput">
+                    <div class="log line-type-system">> Initializing GreenScope Framework AI...</div>
+                    <div class="log line-type-system">> Neural net architecture loaded.</div>
+                    <div class="log line-type-success">> System optimal. Standing by.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Analysis Results -->
+    <div id="resultsSection" class="hidden" style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border-glass);">
+        <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary-glow)" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+            Omni-Image Analytics & Diagnostics
+        </h2>
+        
+        <div class="grid grid-2" style="margin-bottom: 2rem;">
+            <!-- Input Payload Detection -->
+            <div class="card stagger-1">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span>
+                        Input Payload Detection
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="viz-container" style="aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; border: 1px solid var(--border-glass); background: #000;">
+                        <img id="inputImageDisplay" src="" alt="Original Upload" style="width: 100%; height: 100%; object-fit: contain;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yield Projection -->
+            <div class="card stagger-3">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
+                        <span data-i18n="projected_yield">Projected Yield Metrics</span>
+                    </h2>
+                </div>
+                <div class="card-body text-center" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <div id="projectedYield" style="font-size: 2.5rem; font-weight: bold; color: #F59E0B; font-family: 'JetBrains Mono', monospace;">-- T/ha</div>
+                    <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.9rem;">Estimated harvest tonnage per hectare.</p>
+                </div>
+            </div>
+
+            <!-- Identified Crop Signature -->
+            <div class="card stagger-2">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path></svg></span>
+                        <span data-i18n="crop_type">Identified Crop Signature</span>
+                    </h2>
+                </div>
+                <div class="card-body text-center" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                    <div id="cropType" style="font-size: 3rem; font-weight: 800; color: var(--primary-glow); font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);">--</div>
+                    <p style="margin-top: 1.5rem; color: var(--text-muted); font-size: 0.95rem;">Neural species identification logic confirmed.</p>
+                </div>
+            </div>
+
+            <!-- Health Score -->
+            <div class="card stagger-4">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span>
+                        Vitality Index
+                    </h2>
+                </div>
+                <div class="card-body text-center" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <div class="health-score" id="healthRingContainer" style="position: relative; width: 220px; height: 220px;">
+                        <svg width="220" height="220" style="transform: rotate(-90deg); filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.2));">
+                            <circle cx="110" cy="110" r="90" stroke="rgba(255,255,255,0.05)" stroke-width="12" fill="none"></circle>
+                            <circle id="healthRingActive" cx="110" cy="110" r="90" stroke="var(--primary)" stroke-width="12" fill="none" stroke-dasharray="565.48" stroke-dashoffset="565.48" stroke-linecap="round" style="transition: stroke-dashoffset 2s cubic-bezier(0.4, 0, 0.2, 1);"></circle>
+                        </svg>
+                        <div class="score-content" style="position: absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index: 2; text-align: center;">
+                            <div class="score-value" id="healthScore" style="font-size: 3.5rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1;">0%</div>
+                        </div>
+                    </div>
+                    <p style="margin-top: 1.5rem; color: var(--text-muted); font-size: 0.95rem;" id="healthDescription">Awaiting payload analysis.</p>
+                </div>
+            </div>
+
+            <!-- Stress Diagnostics -->
+            <div class="card stagger-5">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span>
+                        Stress Diagnostics
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="alert-list" id="stressAlerts">
+                        <!-- Alerts dynamically injected -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meteorological Insights -->
+            <div class="card stagger-?">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg></span>
+                        Live Meteorological Data
+                    </h2>
+                </div>
+                <div class="card-body" id="weatherMeteoData" style="display: flex; gap: 2rem; justify-content: center; align-items: center; min-height: 120px;">
+                    <div style="text-align: center; color: var(--text-muted);">Awaiting regional coordinates...</div>
+                </div>
+            </div>
+
+            <!-- Deep Learning Inference -->
+            <div class="card stagger-?">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
+                        Neural Net Probabilities
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div id="cnnPrediction" class="cnn-result">
+                        <div style="text-align: center; color: var(--text-muted); padding: 2rem;">CNN output pending...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Executive Analysis & Recovery Roadmap -->
+            <div class="card stagger-? card-expanded" style="grid-column: 1 / -1;">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span>
+                        Executive Analysis & Recovery Roadmap
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div id="aiExecutiveReport" class="report-content" style="padding: 1rem;">
+                        <div style="text-align: center; color: var(--text-muted); padding: 2rem;">Awaiting analysis for executive summary...</div>
+                    </div>
+                    <button id="exportPdfBtn" onclick="exportMissionReport()" class="btn btn-primary" style="width: 100%; margin-top: 1rem; display: none;">EXPORT MISSION LOG (PDF)</button>
+                </div>
+            </div>
+
+            <!-- Historical Trend -->
+            <div class="card stagger-6" style="grid-column: 1 / -1;">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
+                        Temporal Health Trend (Simulated)
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="opacity: 0; animation: fadeIn 1s forwards; animation-delay: 1.2s; height: 350px;">
+                        <canvas id="historicalChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Vegetation Matrices -->
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
+                    Spectral Matrices
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="index-grid" id="indicesContainer">
+                    <p style="color: var(--text-muted); text-align: center; grid-column: 1/-1; padding: 2rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">
+                        > computing NDVI, EVI, SAVI, NDMI vectors...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Analytics Framework -->
+        <div class="grid grid-2" style="margin-bottom: 2rem;">
+            <!-- Multi-Index Radar -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 2 12 12 18 18"></polyline></svg></span>
+                        Multispectral Radar
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stress Distribution Pie -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg></span>
+                        Stress Assessment Hub
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Viz -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 22 22 22"></polygon></svg></span>
+                    False-Color Output Maps
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="viz-container">
+                    <div class="viz-wrapper">
+                        <div class="viz-header">NDVI Mask</div>
+                        <img id="ndviImage" alt="NDVI" />
+                    </div>
+                    <div class="viz-wrapper">
+                        <div class="viz-header">Stress Anomalies</div>
+                        <img id="stressImage" alt="Stress Mask" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}
